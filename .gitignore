@@ -1,0 +1,32 @@
+# Secrets — never commit (Plan #8.3)
+.env.local
+.env
+*.env
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
+htmlcov/
+
+# ML artifacts / generated data (rebuilt from fixed seed)
+backend/app/ml/artifacts/
+data/output/
+
+# Node
+frontend/node_modules/
+frontend/dist/
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+
+# bkit local state
+.bkit/runtime/
+.bkit/state/
+
+# Claude Code local-only settings (personal permission allowlist, machine-specific)
+.claude/settings.local.json
+.claude/scheduled_tasks.lock

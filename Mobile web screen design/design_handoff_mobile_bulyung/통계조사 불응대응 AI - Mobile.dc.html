@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet data-dc-atomics>
+<style>
+  @keyframes sheetUp { from { transform: translateY(24px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+</style>
+</helmet>
+
+<div style="max-width:480px;margin:0 auto;min-height:100vh;background:#f8fafc;position:relative;font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#1e293b;display:flex;flex-direction:column">
+
+  <sc-if value="{{isLoggedOut}}" hint-placeholder-val="{{true}}">
+  <div style="flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:24px;min-height:100vh">
+    <div style="width:100%;max-width:340px;background:#ffffff;border-radius:20px;padding:36px 24px;box-shadow:0 1px 3px rgba(0,0,0,0.08)">
+      <div style="display:flex;flex-direction:column;align-items:center;margin-bottom:28px">
+        <div style="width:52px;height:52px;border-radius:14px;background:#2563eb;display:flex;align-items:center;justify-content:center;margin-bottom:14px">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"></path><path d="M7 15l4-4 3 3 5-6"></path></svg>
+        </div>
+        <h1 style="font-size:18px;font-weight:700;color:#1e293b;margin:0">관리자 로그인</h1>
+        <p style="font-size:12px;color:#94a3b8;margin:6px 0 0">통계조사 불응대응 AI 시스템</p>
+      </div>
+
+      <sc-if value="{{loginError}}" hint-placeholder-val="{{false}}">
+        <div style="margin-bottom:16px;border-radius:10px;border:1px solid #fca5a5;background:#fef2f2;padding:12px 14px;font-size:13px;color:#991b1b">{{loginErrorText}}</div>
+      </sc-if>
+
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div>
+          <label style="display:block;margin-bottom:6px;font-size:13px;font-weight:500;color:#475569">이메일</label>
+          <input type="email" value="{{loginEmail}}" onChange="{{handleEmailChange}}" placeholder="admin@stat.go.kr" style="width:100%;box-sizing:border-box;border-radius:10px;border:1px solid #cbd5e1;padding:12px 14px;font-size:15px;outline:none"/>
+        </div>
+        <div>
+          <label style="display:block;margin-bottom:6px;font-size:13px;font-weight:500;color:#475569">비밀번호</label>
+          <input type="password" value="{{loginPassword}}" onChange="{{handlePasswordChange}}" placeholder="••••••••" style="width:100%;box-sizing:border-box;border-radius:10px;border:1px solid #cbd5e1;padding:12px 14px;font-size:15px;outline:none"/>
+        </div>
+        <button onClick="{{handleLogin}}" style="width:100%;border:none;border-radius:10px;background:#2563eb;color:#fff;padding:13px;font-size:15px;font-weight:600;margin-top:4px;cursor:pointer" style-hover="background:#1d4ed8">{{loginButtonLabel}}</button>
+      </div>
+
+      <p style="margin:20px 0 0;text-align:center;font-size:11.5px;color:#94a3b8">데모 계정 · admin@stat.go.kr / admin1234</p>
+    </div>
+  </div>
+  </sc-if>
+
+  <sc-if value="{{isLoggedIn}}" hint-placeholder-val="{{false}}">
+  <header style="position:sticky;top:0;z-index:20;background:#ffffff;border-bottom:1px solid #e2e8f0;padding:14px 18px;display:flex;align-items:center;justify-content:space-between">
+    <div>
+      <div style="font-size:15px;font-weight:700;color:#1e293b">통계조사 불응대응 AI</div>
+      <div style="font-size:11px;color:#94a3b8;margin-top:1px">{{activeTabLabel}}</div>
+    </div>
+    <button onClick="{{handleLogout}}" style="display:flex;align-items:center;gap:5px;border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:7px 11px;font-size:12px;font-weight:600;color:#475569;cursor:pointer">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+      로그아웃
+    </button>
+  </header>
+
+  <main style="flex:1;padding:16px 16px 100px;display:flex;flex-direction:column;gap:14px">
+
+    <sc-if value="{{isPredictionTab}}" hint-placeholder-val="{{true}}">
+      <sc-if value="{{predError}}" hint-placeholder-val="{{false}}">
+        <div style="border-radius:10px;border:1px solid #fca5a5;background:#fef2f2;padding:12px 14px;font-size:13px;color:#991b1b">{{predErrorText}}</div>
+      </sc-if>
+
+      <div style="display:flex;gap:8px">
+        <input ref="{{fileInputRef}}" type="file" accept=".csv" onChange="{{handleFileChange}}" style="display:none"/>
+        <button onClick="{{triggerFileInput}}" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;border:none;border-radius:10px;background:#2563eb;color:#fff;padding:12px 8px;font-size:13px;font-weight:600;cursor:pointer">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+          CSV 업로드
+        </button>
+        <button onClick="{{handleSynthetic}}" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;border:none;border-radius:10px;background:#059669;color:#fff;padding:12px 8px;font-size:13px;font-weight:600;cursor:pointer">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6"></path><path d="M1 20v-6h6"></path><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"></path></svg>
+          합성 데이터 생성
+        </button>
+      </div>
+      <button onClick="{{handleDownload}}" disabled="{{!hasPredictions}}" style="{{downloadButtonStyle}}">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;vertical-align:-2px"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+        결과 다운로드
+      </button>
+
+      <sc-if value="{{predLoading}}" hint-placeholder-val="{{false}}">
+        <div style="text-align:center;font-size:13px;color:#64748b;padding:6px 0">예측 중...</div>
+      </sc-if>
+
+      <sc-if value="{{showEmptyPrediction}}" hint-placeholder-val="{{false}}">
+        <div style="border:1px dashed #cbd5e1;background:#fff;border-radius:14px;padding:44px 20px;text-align:center;font-size:13px;color:#94a3b8;line-height:1.6">업로드된 데이터가 없습니다.<br/>CSV를 업로드하거나 합성 데이터를 생성하세요</div>
+      </sc-if>
+
+      <sc-if value="{{hasPredictions}}" hint-placeholder-val="{{false}}">
+        <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:2px">
+          <sc-for list="{{filterChips}}" as="chip" hint-placeholder-count="4">
+            <button onClick="{{chip.onClick}}" style="{{chip.style}}">{{chip.label}}</button>
+          </sc-for>
+        </div>
+        <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:2px">
+          <sc-for list="{{sortChips}}" as="chip" hint-placeholder-count="4">
+            <button onClick="{{chip.onClick}}" style="{{chip.style}}">{{chip.label}}</button>
+          </sc-for>
+        </div>
+        <div style="font-size:11.5px;color:#94a3b8">{{resultCountText}}</div>
+
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <sc-for list="{{displayResults}}" as="row" hint-placeholder-count="4">
+            <div onClick="{{row.onClick}}" style="{{row.cardStyle}}">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:9px">
+                <span style="font-family:ui-monospace,monospace;font-size:11.5px;color:#64748b">{{row.household_id}}</span>
+                <span style="{{row.badgeStyle}}">{{row.topLabel}} {{row.topPct}}%</span>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:5px">
+                <sc-for list="{{row.bars}}" as="bar" hint-placeholder-count="4">
+                  <div style="display:flex;align-items:center;gap:8px">
+                    <span style="{{bar.labelStyle}}">{{bar.label}}</span>
+                    <div style="flex:1;height:6px;border-radius:3px;background:#f1f5f9">
+                      <div style="{{bar.fillStyle}}"></div>
+                    </div>
+                    <span style="width:38px;text-align:right;font-size:11px;color:#64748b">{{bar.pct}}%</span>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+    </sc-if>
+
+    <sc-if value="{{isOptimizationTab}}" hint-placeholder-val="{{false}}">
+      <sc-if value="{{optError}}" hint-placeholder-val="{{false}}">
+        <div style="border-radius:10px;border:1px solid #fca5a5;background:#fef2f2;padding:12px 14px;font-size:13px;color:#991b1b">{{optErrorText}}</div>
+      </sc-if>
+
+      <sc-if value="{{showEmptyOptimization}}" hint-placeholder-val="{{true}}">
+        <div style="border:1px dashed #cbd5e1;background:#fff;border-radius:14px;padding:44px 20px;text-align:center;font-size:13px;color:#94a3b8;line-height:1.6">예측 결과가 없습니다.<br/>먼저 가구 예측 조회에서 예측을 수행하세요</div>
+      </sc-if>
+
+      <sc-if value="{{hasOptimization}}" hint-placeholder-val="{{false}}">
+        <div style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px">
+          <h3 style="margin:0 0 12px;font-size:13.5px;font-weight:700;color:#334155">방문차수별 응답률·한계효용</h3>
+          <svg viewBox="0 0 300 170" width="100%" height="170">
+            <sc-for list="{{chart.gridLines}}" as="gl" hint-placeholder-count="4">
+              <line x1="{{gl.x1}}" y1="{{gl.y}}" x2="{{gl.x2}}" y2="{{gl.y}}" stroke="#e2e8f0" stroke-width="1"></line>
+            </sc-for>
+            <path d="{{chart.cumulativePath}}" fill="none" stroke="#2563eb" stroke-width="2.5"></path>
+            <path d="{{chart.marginalPath}}" fill="none" stroke="#f59e0b" stroke-width="2.5"></path>
+            <sc-for list="{{chart.points}}" as="pt" hint-placeholder-count="7">
+              <circle cx="{{pt.cx}}" cy="{{pt.cy1}}" r="3" fill="#2563eb"></circle>
+              <circle cx="{{pt.cx}}" cy="{{pt.cy2}}" r="3" fill="#f59e0b"></circle>
+              <text x="{{pt.cx}}" y="164" font-size="9" fill="#94a3b8" text-anchor="middle">{{pt.label}}</text>
+            </sc-for>
+          </svg>
+          <div style="display:flex;gap:16px;margin-top:6px;justify-content:center">
+            <div style="display:flex;align-items:center;gap:5px;font-size:11px;color:#64748b"><span style="width:10px;height:10px;border-radius:3px;background:#2563eb;display:inline-block"></span>누적응답률</div>
+            <div style="display:flex;align-items:center;gap:5px;font-size:11px;color:#64748b"><span style="width:10px;height:10px;border-radius:3px;background:#f59e0b;display:inline-block"></span>한계응답률</div>
+          </div>
+        </div>
+
+        <div style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px">
+          <h3 style="margin:0 0 12px;font-size:13.5px;font-weight:700;color:#334155">방문 간격 × 시간대 응답률</h3>
+          <div style="display:grid;grid-template-columns:44px repeat(3,1fr);gap:4px">
+            <div></div>
+            <sc-for list="{{heatmap.slotLabels}}" as="sl" hint-placeholder-count="3">
+              <div style="text-align:center;font-size:10.5px;color:#94a3b8">{{sl}}</div>
+            </sc-for>
+            <sc-for list="{{heatmap.rows}}" as="hrow" hint-placeholder-count="4">
+              <div style="display:contents">
+                <div style="display:flex;align-items:center;font-size:11.5px;font-weight:600;color:#475569">{{hrow.label}}일</div>
+                <sc-for list="{{hrow.cells}}" as="cell" hint-placeholder-count="3">
+                  <div style="{{cell.style}}">{{cell.pct}}%</div>
+                </sc-for>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+
+        <div style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px">
+          <h3 style="margin:0 0 12px;font-size:13.5px;font-weight:700;color:#334155">예산 시나리오</h3>
+          <div style="display:flex;gap:8px;align-items:flex-end">
+            <div style="flex:1">
+              <label style="display:block;margin-bottom:5px;font-size:11.5px;color:#64748b">예산 상한 (원/가구)</label>
+              <input type="number" min="1" value="{{budgetInput}}" onChange="{{handleBudgetChange}}" style="width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:9px;padding:10px 12px;font-size:14px;outline:none"/>
+            </div>
+            <button onClick="{{handleBudgetSubmit}}" style="border:none;border-radius:9px;background:#2563eb;color:#fff;padding:10px 16px;font-size:13px;font-weight:600;cursor:pointer">재계산</button>
+          </div>
+          <sc-if value="{{budgetScenario}}" hint-placeholder-val="{{false}}">
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px;text-align:center">
+              <div style="background:#eff6ff;border-radius:10px;padding:10px 4px">
+                <div style="font-size:10px;color:#64748b">권장 방문차수</div>
+                <div style="font-size:19px;font-weight:700;color:#1d4ed8;margin-top:2px">{{budgetScenario.recommendedVisits}}</div>
+              </div>
+              <div style="background:#ecfdf5;border-radius:10px;padding:10px 4px">
+                <div style="font-size:10px;color:#64748b">기대 응답률</div>
+                <div style="font-size:19px;font-weight:700;color:#047857;margin-top:2px">{{budgetScenario.expectedRate}}%</div>
+              </div>
+              <div style="background:#fffbeb;border-radius:10px;padding:10px 4px">
+                <div style="font-size:10px;color:#64748b">예상 비용</div>
+                <div style="font-size:15px;font-weight:700;color:#b45309;margin-top:4px">{{budgetScenario.expectedCost}}</div>
+              </div>
+            </div>
+          </sc-if>
+        </div>
+
+        <div style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+            <h3 style="margin:0;font-size:13.5px;font-weight:700;color:#334155">조기중단 권장 가구</h3>
+            <button onClick="{{handleEarlyStopDownload}}" disabled="{{!hasEarlyStop}}" style="{{earlyStopDownloadStyle}}">리스트 다운로드</button>
+          </div>
+          <sc-if value="{{hasEarlyStop}}" hint-placeholder-val="{{false}}">
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <sc-for list="{{earlyStopList}}" as="item" hint-placeholder-count="2">
+                <div style="border:1px solid #f1f5f9;border-radius:10px;padding:10px 12px">
+                  <div style="display:flex;justify-content:space-between;align-items:center">
+                    <span style="font-family:ui-monospace,monospace;font-size:11px;color:#64748b">{{item.household_id}}</span>
+                    <span style="font-size:13px;font-weight:700;color:#dc2626">응답확률 {{item.pct}}%</span>
+                  </div>
+                  <div style="margin-top:5px;font-size:11.5px;color:#64748b">{{item.age}} · {{item.housing}} · 이전접촉 {{item.priorContacts}}회</div>
+                  <div style="margin-top:4px;font-size:11px;color:#94a3b8">{{item.reason}}</div>
+                </div>
+              </sc-for>
+            </div>
+          </sc-if>
+          <sc-if value="{{!hasEarlyStop}}" hint-placeholder-val="{{true}}">
+            <p style="text-align:center;font-size:12.5px;color:#94a3b8;padding:16px 0;margin:0">조기중단 권장 대상이 없습니다</p>
+          </sc-if>
+        </div>
+      </sc-if>
+    </sc-if>
+  </main>
+
+  <nav style="position:sticky;bottom:0;z-index:20;background:#ffffff;border-top:1px solid #e2e8f0;display:flex;padding:6px 8px calc(6px + env(safe-area-inset-bottom))">
+    <button onClick="{{selectPredictionTab}}" style="{{navPredictionStyle}}">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="4" rx="1"></rect><rect x="3" y="10" width="18" height="4" rx="1"></rect><rect x="3" y="16" width="18" height="4" rx="1"></rect></svg>
+      <span style="font-size:10.5px;font-weight:600;margin-top:3px">가구 예측 조회</span>
+    </button>
+    <button onClick="{{selectOptimizationTab}}" style="{{navOptimizationStyle}}">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+      <span style="font-size:10.5px;font-weight:600;margin-top:3px">재접촉 최적화</span>
+    </button>
+  </nav>
+
+  <sc-if value="{{predSelected}}" hint-placeholder-val="{{false}}">
+    <div onClick="{{closeDetail}}" style="position:fixed;inset:0;background:rgba(15,23,42,0.5);display:flex;align-items:flex-end;justify-content:center;z-index:50;animation:fadeIn 0.15s ease-out">
+      <div onClick="{{stopPropagation}}" style="width:100%;max-width:480px;max-height:82vh;overflow-y:auto;background:#fff;border-radius:20px 20px 0 0;padding:20px;animation:sheetUp 0.2s ease-out">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px">
+          <div>
+            <h3 style="margin:0;font-size:14px;font-weight:700;color:#334155">예측 상세</h3>
+            <p style="margin:3px 0 0;font-family:ui-monospace,monospace;font-size:11.5px;color:#94a3b8">{{predSelected.household_id}}</p>
+          </div>
+          <button onClick="{{closeDetail}}" style="border:none;background:#f1f5f9;border-radius:8px;width:30px;height:30px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#64748b">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          </button>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:7px;margin-bottom:18px">
+          <sc-for list="{{predSelected.bars}}" as="bar" hint-placeholder-count="4">
+            <div style="display:flex;align-items:center;gap:8px">
+              <span style="{{bar.labelStyleWide}}">{{bar.label}}</span>
+              <div style="flex:1;height:8px;border-radius:4px;background:#f1f5f9">
+                <div style="{{bar.fillStyle}}"></div>
+              </div>
+              <span style="width:44px;text-align:right;font-size:12px;color:#64748b">{{bar.pct}}%</span>
+            </div>
+          </sc-for>
+        </div>
+
+        <div style="margin-bottom:16px">
+          <h4 style="margin:0 0 8px;font-size:11px;font-weight:700;text-transform:uppercase;color:#94a3b8;letter-spacing:0.02em">예측 근거 상위 특성</h4>
+          <div style="display:flex;flex-direction:column;gap:5px">
+            <sc-for list="{{predSelected.top3}}" as="f" hint-placeholder-count="3">
+              <div style="display:flex;justify-content:space-between;font-size:13px">
+                <span style="color:#334155">{{f.rank}}. {{f.label}}</span>
+                <span style="color:#94a3b8">{{f.pct}}%</span>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+
+        <div style="margin-bottom:6px;font-size:11.5px;color:#94a3b8;line-height:1.7">{{predSelected.attrLine}}</div>
+
+        <div>
+          <h4 style="margin:12px 0 6px;font-size:11px;font-weight:700;text-transform:uppercase;color:#94a3b8;letter-spacing:0.02em">권장 대응 화법</h4>
+          <p style="margin:0;background:#fffbeb;border-radius:10px;padding:12px 14px;font-size:13.5px;line-height:1.6;color:#334155">{{predSelected.script}}</p>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  </sc-if>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;syntheticCount&quot;: {&quot;editor&quot;: &quot;range&quot;, &quot;default&quot;: 60, &quot;min&quot;: 20, &quot;max&quot;: 150, &quot;step&quot;: 10, &quot;tsType&quot;: &quot;number&quot;, &quot;section&quot;: &quot;동작&quot;}}">
+const AGE_GROUPS = ['20s','30s','40s','50s','60s','70plus'];
+const HOUSING = ['apartment','detached_house','multi_household','officetel'];
+const REGION = ['urban','rural'];
+const TIME_SLOTS_H = ['morning','evening'];
+const DAYS = ['mon','tue','wed','thu','fri','sat','sun'];
+
+const VALUE_LABEL = {
+  '20s':'20대','30s':'30대','40s':'40대','50s':'50대','60s':'60대','70plus':'70대 이상',
+  apartment:'아파트', detached_house:'단독주택', multi_household:'다세대', officetel:'오피스텔',
+  urban:'도심', rural:'외곽', morning:'오전', evening:'저녁', mixed:'교차',
+  mon:'월', tue:'화', wed:'수', thu:'목', fri:'금', sat:'토', sun:'일',
+};
+const FEATURE_LABEL = {
+  age_group:'가구주 연령대', housing_type:'주거형태', member_count:'가구원수', floor:'층수',
+  region_type:'지역유형', visit_day:'방문요일', visit_time_slot:'방문 시간대', prior_contact_history:'이전접촉이력',
+};
+const CLASS_META = {
+  response:{ label:'응답', color:'#2563eb', bg:'#eff6ff' },
+  refuse:{ label:'거절', color:'#dc2626', bg:'#fef2f2' },
+  absent:{ label:'부재', color:'#d97706', bg:'#fffbeb' },
+  unreachable:{ label:'접촉불가', color:'#64748b', bg:'#f1f5f9' },
+};
+const CLASS_ORDER = ['response','refuse','absent','unreachable'];
+const SCRIPTS = {
+  response: '응답 가능성이 높은 가구입니다. 방문 목적을 간단히 설명하고 바로 조사를 진행하세요.',
+  refuse: '거절 가능성이 높습니다. 통계조사의 법적 근거와 비밀보장을 먼저 안내하고, 짧은 소요시간을 강조하세요.',
+  absent: '부재 가능성이 높습니다. 방문 예정 안내문을 남기고, 다른 시간대(교차 방문)로 재접촉을 계획하세요.',
+  unreachable: '접촉 자체가 어려운 가구입니다. 관리사무소·경비실을 통한 사전 연락 또는 공동현관 대응 방안을 고려하세요.',
+};
+
+function rand(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+function randInt(a,b){ return a + Math.floor(Math.random()*(b-a+1)); }
+function clamp(v,a,b){ return Math.max(a, Math.min(b, v)); }
+
+function computeProbs(h){
+  const p = { response:0.28, refuse:0.24, absent:0.24, unreachable:0.24 };
+  const feats = [];
+  function addFeat(feature, importance){ feats.push({ feature, importance }); }
+
+  if (h.member_count === 1 && h.region_type === 'urban' && h.visit_time_slot === 'morning') {
+    p.absent += 0.30; p.response -= 0.14; p.refuse -= 0.08; p.unreachable -= 0.08;
+    addFeat('region_type', 0.31); addFeat('member_count', 0.22); addFeat('visit_time_slot', 0.16);
+  }
+  if (h.age_group === '70plus' && h.housing_type === 'detached_house' && h.visit_time_slot === 'morning') {
+    p.response += 0.34; p.absent -= 0.14; p.refuse -= 0.12; p.unreachable -= 0.08;
+    addFeat('age_group', 0.33); addFeat('housing_type', 0.24); addFeat('visit_time_slot', 0.15);
+  }
+  if (h.prior_contact_history >= 2) {
+    const amt = 0.06 * h.prior_contact_history;
+    p.refuse += amt; p.response -= amt * 0.8;
+    addFeat('prior_contact_history', 0.18 + 0.04 * h.prior_contact_history);
+  }
+  if (h.region_type === 'urban' && h.floor >= 10) {
+    p.unreachable += 0.15; p.response -= 0.06;
+    addFeat('floor', 0.19); addFeat('region_type', 0.12);
+  }
+  if (h.housing_type === 'officetel' && h.visit_time_slot === 'evening') {
+    p.response += 0.10; p.absent -= 0.05;
+    addFeat('housing_type', 0.15); addFeat('visit_time_slot', 0.12);
+  }
+
+  // deterministic pseudo-noise from id
+  let seed = 0;
+  for (let i = 0; i < h.id.length; i++) seed = (seed * 31 + h.id.charCodeAt(i)) >>> 0;
+  function noise(offset){ return (((seed >> offset) % 13) / 13 - 0.5) * 0.10; }
+  p.response += noise(1); p.refuse += noise(3); p.absent += noise(5); p.unreachable += noise(7);
+
+  CLASS_ORDER.forEach((k) => { p[k] = Math.max(0.02, p[k]); });
+  const sum = CLASS_ORDER.reduce((s, k) => s + p[k], 0);
+  CLASS_ORDER.forEach((k) => { p[k] = p[k] / sum; });
+
+  const dedup = new Map();
+  feats.forEach((f) => {
+    if (!dedup.has(f.feature) || dedup.get(f.feature) < f.importance) dedup.set(f.feature, f.importance);
+  });
+  const fillers = ['age_group','housing_type','member_count','visit_day','region_type','floor'];
+  let fi = 0;
+  while (dedup.size < 3 && fi < fillers.length) {
+    if (!dedup.has(fillers[fi])) dedup.set(fillers[fi], 0.06 + 0.02 * fi);
+    fi++;
+  }
+  const top3 = [...dedup.entries()]
+    .map(([feature, importance]) => ({ feature, importance }))
+    .sort((a, b) => b.importance - a.importance)
+    .slice(0, 3);
+
+  const topClass = CLASS_ORDER.reduce((best, k) => (p[k] > p[best] ? k : best), 'response');
+  return { probs: p, top3, topClass };
+}
+
+function generateHousehold(idx){
+  const id = 'HH-' + String(idx).padStart(5, '0');
+  return {
+    id,
+    age_group: rand(AGE_GROUPS),
+    housing_type: rand(HOUSING),
+    member_count: randInt(1, 5),
+    floor: randInt(1, 20),
+    region_type: rand(REGION),
+    visit_day: rand(DAYS),
+    visit_time_slot: rand(TIME_SLOTS_H),
+    prior_contact_history: randInt(0, 4),
+  };
+}
+
+function buildOptimization(predictions){
+  const avgResponse = predictions.reduce((s, r) => s + r.probs.response, 0) / Math.max(1, predictions.length);
+  const base = clamp(avgResponse * 0.55, 0.12, 0.4);
+  const maxRate = 0.84;
+  const curve = [];
+  let prevCum = 0;
+  for (let n = 1; n <= 7; n++) {
+    const cum = maxRate - (maxRate - base) * Math.pow(0.55, n - 1);
+    const marginal = Math.max(0, cum - prevCum);
+    const avgCost = 12000 + n * 1500;
+    curve.push({ n, cumulative: cum, marginal, avgCost });
+    prevCum = cum;
+  }
+
+  const slots = ['morning','evening','mixed'];
+  const intervals = [1, 3, 7, 14];
+  const heatCells = [];
+  intervals.forEach((interval) => {
+    slots.forEach((slot) => {
+      let rate = base + 0.10;
+      if (interval === 3) rate += 0.10;
+      if (interval === 7) rate += 0.06;
+      if (interval === 14) rate -= 0.06;
+      if (slot === 'evening') rate += 0.07;
+      if (slot === 'mixed') rate += 0.12;
+      rate = clamp(rate, 0.1, 0.9);
+      heatCells.push({ interval, slot, rate });
+    });
+  });
+
+  return { curve, heatCells, avgResponse };
+}
+
+class Component extends DCLogic {
+  state = {
+    loggedIn: false,
+    loginEmail: '',
+    loginPassword: '',
+    loginError: false,
+    loginLoading: false,
+
+    tab: 'prediction',
+
+    predLoading: false,
+    predError: null,
+    predictions: [],
+    genSeq: 0,
+    selectedId: null,
+    filter: 'all',
+    sortField: 'prob_response',
+    sortAsc: true,
+
+    optError: null,
+    optData: null,
+
+    budgetInput: '50000',
+    budgetScenario: null,
+  };
+
+  fileInputRef = React.createRef();
+
+  handleEmailChange = (e) => this.setState({ loginEmail: e.target.value });
+  handlePasswordChange = (e) => this.setState({ loginPassword: e.target.value });
+
+  handleLogin = () => {
+    const ok = this.state.loginEmail.trim() === 'admin@stat.go.kr' && this.state.loginPassword === 'admin1234';
+    if (ok) this.setState({ loggedIn: true, loginError: false });
+    else this.setState({ loginError: true });
+  };
+
+  handleLogout = () => this.setState({ loggedIn: false, loginPassword: '' });
+
+  selectPredictionTab = () => this.setState({ tab: 'prediction' });
+  selectOptimizationTab = () => this.setState({ tab: 'optimization' });
+
+  triggerFileInput = () => this.fileInputRef.current && this.fileInputRef.current.click();
+
+  runGeneration = (n) => {
+    this.setState((s) => {
+      const seq = s.genSeq + 1;
+      const households = [];
+      for (let i = 0; i < n; i++) households.push(generateHousehold(seq * 1000 + i));
+      const predictions = households.map((h) => {
+        const { probs, top3, topClass } = computeProbs(h);
+        return { ...h, probs, top3, topClass };
+      });
+      return {
+        genSeq: seq,
+        predictions,
+        selectedId: null,
+        predError: null,
+        optData: buildOptimization(predictions),
+        budgetScenario: null,
+      };
+    });
+  };
+
+  handleSynthetic = () => {
+    this.setState({ predLoading: true, predError: null });
+    const n = Number(this.props.syntheticCount) || 60;
+    setTimeout(() => {
+      this.runGeneration(n);
+      this.setState({ predLoading: false });
+    }, 350);
+  };
+
+  handleFileChange = (e) => {
+    if (!e.target.files || e.target.files.length === 0) return;
+    this.setState({ predLoading: true, predError: null });
+    setTimeout(() => {
+      this.runGeneration(80);
+      this.setState({ predLoading: false });
+      if (this.fileInputRef.current) this.fileInputRef.current.value = '';
+    }, 350);
+  };
+
+  handleDownload = () => {
+    const rows = this.state.predictions;
+    if (rows.length === 0) return;
+    const header = ['household_id','prob_response','prob_refuse','prob_absent','prob_unreachable','age_group','housing_type','member_count','floor','region_type','visit_day','visit_time_slot','prior_contact_history'];
+    const lines = [header.join(',')];
+    rows.forEach((r) => {
+      lines.push([
+        r.id, r.probs.response.toFixed(4), r.probs.refuse.toFixed(4), r.probs.absent.toFixed(4), r.probs.unreachable.toFixed(4),
+        r.age_group, r.housing_type, r.member_count, r.floor, r.region_type, r.visit_day, r.visit_time_slot, r.prior_contact_history,
+      ].join(','));
+    });
+    this.downloadCsv(lines.join('\n'), 'predictions.csv');
+  };
+
+  handleEarlyStopDownload = () => {
+    const items = this.getEarlyStopItems();
+    if (items.length === 0) return;
+    const header = ['household_id','prob_response','prior_contact_history','age_group','housing_type','reason'];
+    const lines = [header.join(',')];
+    items.forEach((r) => {
+      lines.push([r.id, r.probs.response.toFixed(4), r.prior_contact_history, r.age_group, r.housing_type, 'LOW_RESPONSE_PROB_AND_CONTACT_FATIGUE'].join(','));
+    });
+    this.downloadCsv(lines.join('\n'), 'early_stop_list.csv');
+  };
+
+  downloadCsv = (content, filename) => {
+    const blob = new Blob(['\ufeff' + content], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  setFilter = (f) => this.setState({ filter: f });
+  setSort = (field) => this.setState((s) => (
+    s.sortField === field ? { sortAsc: !s.sortAsc } : { sortField: field, sortAsc: true }
+  ));
+
+  selectRow = (id) => this.setState({ selectedId: id });
+  closeDetail = () => this.setState({ selectedId: null });
+  stopPropagation = (e) => e.stopPropagation();
+
+  handleBudgetChange = (e) => this.setState({ budgetInput: e.target.value });
+  handleBudgetSubmit = () => {
+    const value = Number(this.state.budgetInput);
+    if (!Number.isFinite(value) || value <= 0) {
+      this.setState({ optError: '입력값이 올바르지 않습니다' });
+      return;
+    }
+    const curve = this.state.optData ? this.state.optData.curve : null;
+    if (!curve) return;
+    let chosen = curve[0];
+    curve.forEach((pt) => { if (pt.avgCost * pt.n <= value) chosen = pt; });
+    this.setState({
+      optError: null,
+      budgetScenario: {
+        recommendedVisits: chosen.n,
+        expectedRate: (chosen.cumulative * 100).toFixed(1),
+        expectedCost: Math.round(chosen.avgCost * chosen.n).toLocaleString() + '원',
+      },
+    });
+  };
+
+  getFilteredSorted = () => {
+    let rows = this.state.predictions;
+    const f = this.state.filter;
+    if (f === 'low') rows = rows.filter((r) => r.probs.response < 0.35);
+    else if (f === 'mid') rows = rows.filter((r) => r.probs.response >= 0.35 && r.probs.response < 0.65);
+    else if (f === 'high') rows = rows.filter((r) => r.probs.response >= 0.65);
+    const field = this.state.sortField;
+    const key = field.replace('prob_', '');
+    return [...rows].sort((a, b) => (this.state.sortAsc ? a.probs[key] - b.probs[key] : b.probs[key] - a.probs[key]));
+  };
+
+  getEarlyStopItems = () => this.state.predictions
+    .filter((r) => r.probs.response < 0.25 && r.prior_contact_history >= 2)
+    .sort((a, b) => a.probs.response - b.probs.response)
+    .slice(0, 8);
+
+  buildBars = (probs, wide) => CLASS_ORDER.map((k) => {
+    const meta = CLASS_META[k];
+    const pct = (probs[k] * 100).toFixed(1);
+    const isTop = k === CLASS_ORDER.reduce((best, kk) => (probs[kk] > probs[best] ? kk : best), 'response');
+    return {
+      label: meta.label,
+      pct,
+      labelStyle: { width: '46px', fontSize: '11px', fontWeight: isTop ? 700 : 400, color: isTop ? meta.color : '#94a3b8' },
+      labelStyleWide: { width: '72px', fontSize: '13px', fontWeight: isTop ? 700 : 400, color: isTop ? meta.color : '#64748b' },
+      fillStyle: { height: '100%', borderRadius: wide ? '4px' : '3px', width: pct + '%', background: isTop ? meta.color : '#cbd5e1' },
+    };
+  });
+
+  renderVals() {
+    const s = this.state;
+    const filtered = this.getFilteredSorted();
+    const isPredictionTab = s.tab === 'prediction';
+
+    const filterDefs = [
+      { key: 'all', label: '전체' },
+      { key: 'low', label: '낮음 (35%↓)' },
+      { key: 'mid', label: '중간' },
+      { key: 'high', label: '높음 (65%↑)' },
+    ];
+    const filterChips = filterDefs.map((d) => ({
+      label: d.label,
+      onClick: () => this.setFilter(d.key),
+      style: {
+        flex: '0 0 auto', border: 'none', borderRadius: '999px', padding: '7px 13px', fontSize: '12px', fontWeight: 600, cursor: 'pointer',
+        background: s.filter === d.key ? '#2563eb' : '#eef2f6', color: s.filter === d.key ? '#fff' : '#64748b',
+      },
+    }));
+
+    const sortDefs = [
+      { key: 'prob_response', label: '응답' },
+      { key: 'prob_refuse', label: '거절' },
+      { key: 'prob_absent', label: '부재' },
+      { key: 'prob_unreachable', label: '접촉불가' },
+    ];
+    const sortChips = sortDefs.map((d) => {
+      const active = s.sortField === d.key;
+      return {
+        label: d.label + (active ? (s.sortAsc ? ' ↑' : ' ↓') : ''),
+        onClick: () => this.setSort(d.key),
+        style: {
+          flex: '0 0 auto', borderRadius: '8px', padding: '6px 11px', fontSize: '11.5px', fontWeight: 600, cursor: 'pointer',
+          border: active ? '1px solid #2563eb' : '1px solid #e2e8f0', background: active ? '#eff6ff' : '#fff', color: active ? '#1d4ed8' : '#64748b',
+        },
+      };
+    });
+
+    const displayResults = filtered.map((row) => {
+      const meta = CLASS_META[row.topClass];
+      return {
+        household_id: row.id,
+        onClick: () => this.selectRow(row.id),
+        topLabel: meta.label,
+        topPct: (row.probs[row.topClass] * 100).toFixed(1),
+        cardStyle: {
+          background: '#fff', borderRadius: '14px', padding: '13px 14px',
+          border: row.id === s.selectedId ? '1.5px solid #2563eb' : '1px solid #e2e8f0',
+          cursor: 'pointer',
+        },
+        badgeStyle: { fontSize: '11px', fontWeight: 700, color: meta.color, background: meta.bg, borderRadius: '999px', padding: '3px 9px' },
+        bars: this.buildBars(row.probs, false),
+      };
+    });
+
+    let predSelected = null;
+    if (s.selectedId) {
+      const row = s.predictions.find((r) => r.id === s.selectedId);
+      if (row) {
+        predSelected = {
+          household_id: row.id,
+          bars: this.buildBars(row.probs, true),
+          top3: row.top3.map((f, i) => ({ rank: i + 1, label: FEATURE_LABEL[f.feature] || f.feature, pct: (f.importance * 100).toFixed(1) })),
+          attrLine: `${FEATURE_LABEL.age_group}: ${VALUE_LABEL[row.age_group]} / ${FEATURE_LABEL.housing_type}: ${VALUE_LABEL[row.housing_type]} / ${FEATURE_LABEL.visit_time_slot}: ${VALUE_LABEL[row.visit_time_slot]}`,
+          script: SCRIPTS[row.topClass],
+        };
+      }
+    }
+
+    // optimization chart
+    let chart = { gridLines: [], cumulativePath: '', marginalPath: '', points: [] };
+    let heatmap = { slotLabels: ['오전','저녁','교차'], rows: [] };
+    if (s.optData) {
+      const curve = s.optData.curve;
+      const W = 300, H = 170, padL = 14, padR = 14, padT = 10, padB = 24;
+      const innerW = W - padL - padR, innerH = H - padT - padB;
+      const xFor = (i) => padL + (i / (curve.length - 1)) * innerW;
+      const yFor = (v) => padT + innerH - v * innerH;
+      let cumPath = '', marPath = '';
+      const points = curve.map((pt, i) => {
+        const x = xFor(i);
+        const y1 = yFor(pt.cumulative);
+        const y2 = yFor(pt.marginal);
+        cumPath += (i === 0 ? 'M' : 'L') + x.toFixed(1) + ' ' + y1.toFixed(1) + ' ';
+        marPath += (i === 0 ? 'M' : 'L') + x.toFixed(1) + ' ' + y2.toFixed(1) + ' ';
+        return { cx: x.toFixed(1), cy1: y1.toFixed(1), cy2: y2.toFixed(1), label: pt.n };
+      });
+      const gridLines = [0, 0.25, 0.5, 0.75, 1].map((f) => ({ x1: padL, x2: W - padR, y: (padT + innerH * (1 - f)).toFixed(1) }));
+      chart = { gridLines, cumulativePath: cumPath.trim(), marginalPath: marPath.trim(), points };
+
+      const maxRate = Math.max(...s.optData.heatCells.map((c) => c.rate), 0.01);
+      const intervals = [1, 3, 7, 14];
+      const slots = ['morning','evening','mixed'];
+      heatmap.rows = intervals.map((interval) => ({
+        label: interval,
+        cells: slots.map((slot) => {
+          const cell = s.optData.heatCells.find((c) => c.interval === interval && c.slot === slot);
+          const rate = cell ? cell.rate : 0;
+          const intensity = Math.min(rate / maxRate, 1);
+          const light = 246 - Math.round(intensity * 150);
+          return {
+            pct: (rate * 100).toFixed(1),
+            style: { textAlign: 'center', borderRadius: '8px', padding: '10px 2px', fontSize: '12px', fontWeight: 700, color: '#1e3a5f', background: `rgb(${light - 25},${light},246)` },
+          };
+        }),
+      }));
+    }
+
+    const earlyStopRaw = this.getEarlyStopItems();
+    const earlyStopList = earlyStopRaw.map((r) => ({
+      household_id: r.id,
+      pct: (r.probs.response * 100).toFixed(1),
+      age: VALUE_LABEL[r.age_group],
+      housing: VALUE_LABEL[r.housing_type],
+      priorContacts: r.prior_contact_history,
+      reason: '낮은 응답확률 + 접촉 피로 누적',
+    }));
+
+    const hasPredictions = s.predictions.length > 0;
+
+    return {
+      isLoggedIn: s.loggedIn,
+      isLoggedOut: !s.loggedIn,
+      loginEmail: s.loginEmail,
+      loginPassword: s.loginPassword,
+      handleEmailChange: this.handleEmailChange,
+      handlePasswordChange: this.handlePasswordChange,
+      handleLogin: this.handleLogin,
+      loginError: s.loginError,
+      loginErrorText: '이메일 또는 비밀번호가 올바르지 않습니다',
+      loginButtonLabel: s.loginLoading ? '로그인 중...' : '로그인',
+      handleLogout: this.handleLogout,
+
+      activeTabLabel: isPredictionTab ? '가구 예측 조회' : '재접촉 최적화 대시보드',
+      isPredictionTab,
+      isOptimizationTab: !isPredictionTab,
+      selectPredictionTab: this.selectPredictionTab,
+      selectOptimizationTab: this.selectOptimizationTab,
+      navPredictionStyle: { flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', border: 'none', background: 'none', padding: '6px 4px', cursor: 'pointer', color: isPredictionTab ? '#2563eb' : '#94a3b8' },
+      navOptimizationStyle: { flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', border: 'none', background: 'none', padding: '6px 4px', cursor: 'pointer', color: !isPredictionTab ? '#2563eb' : '#94a3b8' },
+
+      fileInputRef: this.fileInputRef,
+      triggerFileInput: this.triggerFileInput,
+      handleFileChange: this.handleFileChange,
+      handleSynthetic: this.handleSynthetic,
+      handleDownload: this.handleDownload,
+      downloadButtonStyle: {
+        border: '1px solid #cbd5e1', borderRadius: '10px', background: '#fff', padding: '11px 8px', fontSize: '13px', fontWeight: 600,
+        color: hasPredictions ? '#475569' : '#cbd5e1', cursor: hasPredictions ? 'pointer' : 'not-allowed',
+      },
+      predLoading: s.predLoading,
+      predError: !!s.predError,
+      predErrorText: s.predError || '',
+      showEmptyPrediction: !hasPredictions && !s.predLoading,
+      hasPredictions,
+      filterChips,
+      sortChips,
+      resultCountText: `${filtered.length}건 표시 · 카드를 탭하면 예측 근거가 표시됩니다`,
+      displayResults,
+      predSelected,
+      closeDetail: this.closeDetail,
+      stopPropagation: this.stopPropagation,
+
+      optError: !!s.optError,
+      optErrorText: s.optError || '',
+      showEmptyOptimization: !s.optData,
+      hasOptimization: !!s.optData,
+      chart,
+      heatmap,
+      budgetInput: s.budgetInput,
+      handleBudgetChange: this.handleBudgetChange,
+      handleBudgetSubmit: this.handleBudgetSubmit,
+      budgetScenario: s.budgetScenario,
+      hasEarlyStop: earlyStopList.length > 0,
+      earlyStopList,
+      earlyStopDownloadStyle: {
+        border: '1px solid #cbd5e1', borderRadius: '8px', background: '#fff', padding: '6px 11px', fontSize: '11.5px', fontWeight: 600,
+        color: earlyStopList.length > 0 ? '#475569' : '#cbd5e1', cursor: earlyStopList.length > 0 ? 'pointer' : 'not-allowed',
+      },
+      handleEarlyStopDownload: this.handleEarlyStopDownload,
+    };
+  }
+}
+
+</script>
+</body>
+</html>

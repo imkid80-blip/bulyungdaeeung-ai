@@ -1,0 +1,19 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "frontend",
+      "cwd": "frontend",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev"],
+      "port": 5173
+    },
+    {
+      "name": "backend",
+      "cwd": ".",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "set DEV_INMEMORY_DB=1 && .venv\\Scripts\\python.exe -m uvicorn backend.app.main:app --port 8000"],
+      "port": 8000
+    }
+  ]
+}

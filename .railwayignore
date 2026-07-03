@@ -1,0 +1,10 @@
+.venv/
+frontend/node_modules/
+frontend/dist/
+data/output/
+backend/app/ml/artifacts/
+.git/
+.bkit/runtime/
+.pytest_cache/
+__pycache__/
+*.pyc
